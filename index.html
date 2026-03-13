@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mesai Takip Pro | Premium</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-red: #ff4d4d; 
+            --color-blue: #007aff; 
+            --color-green: #34c759; 
+            --color-orange: #ff9500; 
+            --color-purple: #af52de; 
+            --color-pink: #ff2d55;
+            --color-gold: #ffcc00;
+            --color-today: #1c1c1e; 
+        }
+        
+        * {
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        input, select {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: #f2f2f7;
+            color: #1c1c1e; 
+            -webkit-tap-highlight-color: transparent; 
+            overflow-x: hidden;
+            min-height: 100vh;
+            overscroll-behavior-y: contain;
+        }
+        
+        .calendar-day-container { width: 100%; padding-top: 100%; position: relative; }
+        .calendar-day {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1); cursor: pointer;
+            display: flex; justify-content: center; align-items: center;
+            border-radius: 14px; 
+            background-color: #ffffff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            font-weight: 800;
+            font-size: 16px;
+        }
+        .calendar-day:active { transform: scale(0.9); }
+        
+        .today .calendar-day { 
+            border: 3px solid var(--color-today); 
+            background-color: white;
+            color: var(--color-today);
+        }
+        
+        .ot-red .calendar-day { background: linear-gradient(145deg, #ff4d4d, #e63946); color: white; border: none; }
+        .ot-blue .calendar-day { background: linear-gradient(145deg, #007aff, #0056b3); color: white; border: none; }
+        .ot-green .calendar-day { background: linear-gradient(145deg, #34c759, #28a745); color: white; border: none; }
+        .ot-orange .calendar-day { background: linear-gradient(145deg, #ff9500, #e67e22); color: white; border: none; }
+        .ot-purple .calendar-day { background: linear-gradient(145deg, #af52de, #8e44ad); color: white; border: none; }
+        .ot-pink .calendar-day { background: linear-gradient(145deg, #ff2d55, #c0392b); color: white; border: none; }
+        .ot-gold .calendar-day { 
+            background: linear-gradient(135deg, #ffcc00 0%, #d4ac0d 100%); 
+            color: #2c2c2e; border: none;
+        }
+        
+        .animate-slide-up { animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .nav-btn {
+            width: 44px; height: 44px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            background: white; color: #1c1c1e; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .setting-card {
+            background: #f8f8fa;
+            border: 1px solid #eef0f2;
+            padding: 1rem;
+            border-radius: 1.25rem;
+        }
+
+        /* Renkli Ayar Kartları */
+        .setting-card-red { border-left: 6px solid var(--color-red); background: #fff1f1; }
+        .setting-card-blue { border-left: 6px solid var(--color-blue); background: #f1f6ff; }
+        .setting-card-green { border-left: 6px solid var(--color-green); background: #f0fff4; }
+        .setting-card-pink { border-left: 6px solid var(--color-pink); background: #fff0f3; }
+        .setting-card-purple { border-left: 6px solid var(--color-purple); background: #f5f0ff; }
+
+        .day-header {
+            color: #1c1c1e !important;
+            font-weight: 900 !important;
+        }
+
+        .ot-action-btn {
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1.5rem;
+            padding: 1.5rem 1rem;
+            border: 2px solid transparent;
+        }
+        .ot-action-btn:active { transform: scale(0.95); }
+
+        .report-item {
+            background: white;
+            border-radius: 1.8rem;
+            padding: 1.25rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body class="p-4 flex justify-center items-start">
+
+    <div class="w-full max-w-lg bg-[#f2f2f7] rounded-[2.5rem] overflow-hidden flex flex-col relative shadow-xl">
+        
+        <div class="p-6 pb-0">
+            <div class="flex justify-between items-center mb-6">
+                <button onclick="changeMonth(-1)" class="nav-btn">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M15 19l-7-7 7-7"></path></svg>
+                </button>
+                <div class="text-center">
+                    <h2 id="current-month-display" class="text-2xl font-extrabold text-[#1c1c1e] tracking-tight">---</h2>
+                </div>
+                <button onclick="changeMonth(1)" class="nav-btn">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1 text-center text-[12px] mb-4">
+                <div class="day-header">Pt</div><div class="day-header">Sa</div><div class="day-header">Ça</div><div class="day-header">Pe</div><div class="day-header">Cu</div><div class="day-header text-[#ff3b30]">Ct</div><div class="day-header text-[#ff3b30]">Pa</div>
+            </div>
+
+            <div id="calendar-touch-area">
+                <div id="calendar-grid" class="grid grid-cols-7 gap-2.5"></div>
+            </div>
+
+            <div class="mt-8">
+                <div class="bg-sky-500 p-6 rounded-[1.8rem] text-white shadow-xl relative overflow-hidden flex items-center justify-between">
+                    <div class="relative z-10">
+                        <p class="text-[10px] font-black opacity-80 uppercase tracking-widest mb-1">AYLIK NET KAZANÇ</p>
+                        <p id="main-net-sum" class="text-3xl font-extrabold tracking-tight">0.00 ₺</p>
+                        <p id="main-gross-sum" class="text-[11px] font-bold opacity-70 italic tracking-wide mt-1">Brüt: 0.00 ₺</p>
+                    </div>
+                    <div id="bonus-badge" class="hidden relative z-10 bg-[#1c1c1e] text-white px-4 py-2 rounded-xl text-[10px] font-black shadow-lg animate-bounce">
+                        6+1 AKTİF
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6 pt-6 flex gap-4">
+            <button onclick="openReport()" class="flex-1 bg-white hover:bg-gray-50 text-[#1c1c1e] py-4.5 rounded-[1.2rem] font-black flex items-center justify-center gap-2 shadow-md border border-white transition-all active:scale-95 text-base">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                Raporlar
+            </button>
+            <button onclick="openSettings()" class="w-14 h-14 bg-white text-[#1c1c1e] rounded-[1.2rem] flex items-center justify-center shadow-md border border-white transition-all active:scale-90">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+            </button>
+        </div>
+
+        <!-- OT Modal -->
+        <div id="ot-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-md z-[100] flex items-end sm:items-center p-0 sm:p-4">
+            <div class="bg-white w-full rounded-t-[2.5rem] sm:rounded-[2.5rem] p-8 pb-12 animate-slide-up shadow-2xl max-w-lg mx-auto">
+                <div class="w-14 h-1.5 bg-gray-200 rounded-full mx-auto mb-8 sm:hidden"></div>
+                <div class="flex justify-between items-start mb-8">
+                    <div>
+                        <p id="modal-date" class="text-[11px] font-bold text-[#8e8e93] uppercase tracking-widest mb-1.5"></p>
+                        <h3 class="text-2xl font-black text-[#1c1c1e]" id="modal-title">---</h3>
+                    </div>
+                    <button onclick="closeModal('ot-modal')" class="p-3 bg-[#f2f2f7] rounded-full text-[#8e8e93] active:scale-90">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+                <div id="ot-options" class="space-y-6"></div>
+                <div class="mt-10 flex gap-4">
+                    <button onclick="removeOT()" class="flex-1 py-5 bg-[#fff5f5] text-[#ff3b30] text-lg font-black rounded-2xl transition-colors active:scale-95">Sil</button>
+                    <button onclick="closeModal('ot-modal')" class="flex-[2] py-5 bg-[#f2f2f7] text-[#1c1c1e] text-lg font-black rounded-2xl transition-colors active:scale-95">Kapat</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Modal -->
+        <div id="settings-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-md z-[120] flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 class="text-2xl font-black text-[#1c1c1e]">Ayarlar</h3>
+                    <button onclick="closeModal('settings-modal')" class="text-[#8e8e93] text-xl font-black">X</button>
+                </div>
+                
+                <div class="space-y-6">
+                    <section>
+                        <p class="text-[11px] font-black text-[#8e8e93] uppercase tracking-widest mb-4">Maliyet ve Kesintiler</p>
+                        <div class="grid grid-cols-1 gap-4">
+                            <div class="setting-card">
+                                <label class="text-[9px] font-black text-[#8e8e93] block mb-1 uppercase">SAATLİK BRÜT ÜCRET (₺)</label>
+                                <input type="number" id="set-rate" class="w-full bg-transparent text-lg font-black outline-none text-[#1c1c1e]" placeholder="0.00">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="setting-card">
+                                    <label class="text-[9px] font-black text-[#8e8e93] block mb-1 uppercase">SİGORTA KESİNTİSİ %</label>
+                                    <input type="number" id="set-sigorta" class="w-full bg-transparent text-lg font-black outline-none text-[#1c1c1e]" placeholder="15">
+                                </div>
+                                <div class="setting-card">
+                                    <label class="text-[9px] font-black text-[#8e8e93] block mb-1 uppercase">EK VERGİ %</label>
+                                    <input type="number" id="set-tax" class="w-full bg-transparent text-lg font-black outline-none text-[#1c1c1e]" placeholder="0">
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section>
+                        <p class="text-[11px] font-black text-[#8e8e93] uppercase tracking-widest mb-4">Hafta İçi Mesai Saatleri</p>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="setting-card setting-card-red">
+                                <label class="text-[8px] font-black text-[#ff3b30] uppercase block mb-1">8 Mesaisi (Kırmızı)</label>
+                                <input type="number" step="0.5" id="set-w1" class="w-full bg-transparent font-black text-base outline-none">
+                            </div>
+                            <div class="setting-card setting-card-blue">
+                                <label class="text-[8px] font-black text-[#007aff] uppercase block mb-1">12 Mesaisi (Mavi)</label>
+                                <input type="number" step="0.5" id="set-w2" class="w-full bg-transparent font-black text-base outline-none">
+                            </div>
+                        </div>
+                    </section>
+
+                    <section>
+                        <p class="text-[11px] font-black text-[#8e8e93] uppercase tracking-widest mb-4">Hafta Sonu Mesai Saatleri</p>
+                        <div class="grid grid-cols-1 gap-3">
+                            <div class="setting-card setting-card-green flex justify-between items-center">
+                                <label class="text-[9px] font-black text-[#34c759] uppercase">Standart Mesai (Yeşil)</label>
+                                <input type="number" step="0.5" id="set-westd" class="w-24 text-right bg-transparent font-black text-base outline-none">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="setting-card setting-card-pink">
+                                    <label class="text-[8px] font-black text-[#ff2d55] uppercase block mb-1">8 Mesaisi (Pembe)</label>
+                                    <input type="number" step="0.5" id="set-we8ek" class="w-full bg-transparent font-black text-base outline-none">
+                                </div>
+                                <div class="setting-card setting-card-purple">
+                                    <label class="text-[8px] font-black text-[#af52de] uppercase block mb-1">12 Mesaisi (Mor)</label>
+                                    <input type="number" step="0.5" id="set-wew2" class="w-full bg-transparent font-black text-base outline-none">
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                
+                <button onclick="saveSettings()" class="w-full bg-[#1c1c1e] text-white py-5 rounded-2xl font-black mt-10 shadow-lg active:scale-95 text-base">Değişiklikleri Kaydet</button>
+            </div>
+        </div>
+
+        <!-- Reports Screen -->
+        <div id="report-screen" class="hidden fixed inset-0 bg-[#f2f2f7] z-[150] flex flex-col overflow-hidden">
+            <div class="p-6 bg-white/70 backdrop-blur-xl border-b border-gray-200">
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="closeModal('report-screen')" class="nav-btn">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+                    <h3 class="text-sm font-black text-[#1c1c1e] uppercase tracking-widest">Detaylı Hesap Ekstresi</h3>
+                    <div class="w-10"></div>
+                </div>
+                
+                <div class="flex bg-[#e5e5ea] p-1.5 rounded-[1.2rem] mb-6">
+                    <button onclick="switchReportTab('monthly')" id="tab-monthly" class="flex-1 py-3 text-[11px] font-black uppercase rounded-xl transition-all">Aylık Özet</button>
+                    <button onclick="switchReportTab('yearly')" id="tab-yearly" class="flex-1 py-3 text-[11px] font-black uppercase rounded-xl transition-all">Yıllık Özet</button>
+                </div>
+
+                <div class="bg-[#1c1c1e] rounded-[1.8rem] p-6 text-white shadow-2xl flex justify-between items-center">
+                    <div>
+                        <p id="rep-total-label" class="text-[10px] font-black opacity-60 uppercase tracking-widest mb-1.5">Net Alacak</p>
+                        <h2 id="rep-total-net" class="text-2xl font-black tracking-tight">0,00 ₺</h2>
+                        <p id="rep-total-gross-sub" class="text-[10px] font-medium opacity-50 mt-1.5 italic">Toplam Brüt: 0,00 ₺</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[10px] font-black opacity-60 uppercase tracking-widest mb-1.5">Süre</p>
+                        <h2 id="rep-total-hrs" class="text-xl font-black">0.0</h2>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="report-filters" class="p-4 flex gap-3">
+                <select id="rep-month" onchange="loadReport()" class="flex-[1.5] bg-white p-4 rounded-2xl font-black text-sm border-none shadow-md outline-none"></select>
+                <select id="rep-year" onchange="loadReport()" class="flex-1 bg-white p-4 rounded-2xl font-black text-sm border-none shadow-md outline-none"></select>
+            </div>
+
+            <div id="report-list" class="flex-1 overflow-y-auto px-4 pb-12"></div>
+        </div>
+
+    </div>
+
+    <script>
+        let currentYear, currentMonth, selectedDate = null;
+        let activeReportTab = 'monthly';
+        
+        let appData = {
+            rate: 0, 
+            tax: 0,
+            sigorta: 15,
+            overtimes: {}, 
+            defaults: { w1: 8, w2: 12, weStd: 22.5, we8ek: 8, weW2: 12 }
+        };
+
+        const months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+
+        function init() {
+            const now = new Date();
+            currentYear = now.getFullYear();
+            currentMonth = now.getMonth();
+            const saved = localStorage.getItem('ot_v17_premium');
+            if (saved) { 
+                const parsed = JSON.parse(saved);
+                appData = { ...appData, ...parsed };
+                if (appData.sigorta === undefined) appData.sigorta = 15;
+            }
+            
+            const rm = document.getElementById('rep-month');
+            months.forEach((m, i) => rm.add(new Option(m, i + 1)));
+            
+            updateYearDropdown();
+
+            rm.value = currentMonth + 1; 
+            document.getElementById('rep-year').value = currentYear;
+
+            renderCalendar();
+            setupSwipe();
+        }
+
+        function setupSwipe() {
+            const area = document.getElementById('calendar-touch-area');
+            let touchStartX = 0;
+            area.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive: true});
+            area.addEventListener('touchend', e => {
+                const diff = touchStartX - e.changedTouches[0].screenX;
+                if (Math.abs(diff) > 60) {
+                    if (diff > 0) changeMonth(1);
+                    else changeMonth(-1);
+                }
+            }, {passive: true});
+        }
+
+        function updateYearDropdown() {
+            const ry = document.getElementById('rep-year');
+            const now = new Date();
+            ry.innerHTML = '';
+            const startYear = now.getFullYear() - 10;
+            const endYear = now.getFullYear() + 50;
+            for(let i = endYear; i >= startYear; i--) ry.add(new Option(i, i));
+            ry.value = now.getFullYear();
+        }
+
+        function saveData() { localStorage.setItem('ot_v17_premium', JSON.stringify(appData)); }
+
+        function calculateNet(hrs) {
+            const gross = hrs * appData.rate;
+            const sigortaTutar = gross * (appData.sigorta / 100);
+            const vergiTutar = gross * (appData.tax / 100);
+            const net = gross - sigortaTutar - vergiTutar;
+            return { 
+                gross, 
+                net, 
+                sigortaTutar, 
+                vergiTutar, 
+                rate: appData.rate, 
+                taxP: appData.tax, 
+                sigortaP: appData.sigorta 
+            };
+        }
+
+        function isPazar(dateStr) { return new Date(dateStr).getDay() === 0; }
+
+        function checkBonus(dateKey) {
+            if (!isPazar(dateKey)) return false;
+            if (appData.overtimes[dateKey]?.isBonus) return true;
+            const p = new Date(dateKey); p.setDate(p.getDate() - 1);
+            const ctesi = p.toISOString().split('T')[0];
+            if (appData.overtimes[ctesi] && appData.overtimes[dateKey]) {
+                const bonusHrs = 30; 
+                const vals = calculateNet(bonusHrs);
+                appData.overtimes[dateKey] = { 
+                    ...appData.overtimes[dateKey], 
+                    hrs: bonusHrs, 
+                    color: 'gold', 
+                    net: vals.net, 
+                    gross: vals.gross, 
+                    sigortaTutar: vals.sigortaTutar,
+                    vergiTutar: vals.vergiTutar,
+                    rate: vals.rate, 
+                    taxP: vals.taxP, 
+                    sigortaP: vals.sigortaP,
+                    isBonus: true 
+                };
+                saveData(); return true;
+            }
+            return false;
+        }
+
+        function renderCalendar() {
+            document.getElementById('current-month-display').innerText = `${months[currentMonth]} ${currentYear}`;
+            const grid = document.getElementById('calendar-grid'); grid.innerHTML = '';
+            Object.keys(appData.overtimes).forEach(k => { if (isPazar(k)) checkBonus(k); });
+            
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const offset = firstDay === 0 ? 6 : firstDay - 1;
+            
+            for (let i = 0; i < offset; i++) grid.innerHTML += `<div class="calendar-day-container opacity-0"><div class="calendar-day"></div></div>`;
+            
+            for (let i = 1; i <= daysInMonth; i++) {
+                const dateKey = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                const ot = appData.overtimes[dateKey];
+                const dayOfWeek = new Date(currentYear, currentMonth, i).getDay();
+                const isToday = new Date().toDateString() === new Date(currentYear, currentMonth, i).toDateString();
+                
+                grid.innerHTML += `
+                    <div class="calendar-day-container ${ot ? 'ot-'+ot.color : ''} ${isToday ? 'today' : ''}">
+                        <div class="calendar-day" onclick="openOTModal('${dateKey}', ${dayOfWeek})">
+                            <span class="${ot ? 'text-white' : (dayOfWeek === 0 || dayOfWeek === 6 ? 'text-[#ff3b30]' : 'text-[#1c1c1e]')}">${i}</span>
+                        </div>
+                    </div>`;
+            }
+            updateSummary();
+        }
+
+        function openOTModal(dateKey, dayOfWeek) {
+            selectedDate = dateKey; const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+            const container = document.getElementById('ot-options');
+            const [y, m, d] = dateKey.split('-');
+            document.getElementById('modal-date').innerText = `${d} ${months[parseInt(m)-1]} ${y}`;
+            document.getElementById('modal-title').innerText = isWeekend ? "Hafta Sonu" : "Hafta İçi";
+            
+            const fmt = (hrs) => appData.rate === 0 ? "Fiyat Girin" : calculateNet(hrs).net.toLocaleString('tr-TR', {maximumFractionDigits: 0}) + ' ₺';
+            
+            if (isWeekend) {
+                container.innerHTML = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="saveOT(${appData.defaults.we8ek}, 'pink')" class="ot-action-btn bg-[#fff0f3] text-[#ff2d55]">
+                            <span class="text-3xl font-black">${appData.defaults.we8ek}</span>
+                            <span class="text-[10px] font-black uppercase opacity-70">8 Mesaisi</span>
+                            <span class="mt-2 text-[11px] font-black opacity-90">${fmt(appData.defaults.we8ek)}</span>
+                        </button>
+                        <button onclick="saveOT(${appData.defaults.weW2}, 'purple')" class="ot-action-btn bg-[#f5f0ff] text-[#af52de]">
+                            <span class="text-3xl font-black">${appData.defaults.weW2}</span>
+                            <span class="text-[10px] font-black uppercase opacity-70">12 Mesaisi</span>
+                            <span class="mt-2 text-[11px] font-black opacity-90">${fmt(appData.defaults.weW2)}</span>
+                        </button>
+                    </div>
+                    <button onclick="saveOT(${appData.defaults.weStd}, 'green')" class="w-full bg-[#f0fff4] p-6 rounded-[1.5rem] flex justify-between items-center px-8 text-[#34c759] active:scale-95 transition-all">
+                        <div class="flex flex-col items-start">
+                            <span class="font-black text-lg">STANDART</span>
+                            <span class="text-[10px] font-black opacity-60 uppercase">${appData.defaults.weStd} Saat</span>
+                        </div>
+                        <span class="font-black text-xl">${fmt(appData.defaults.weStd)}</span>
+                    </button>`;
+            } else {
+                container.innerHTML = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="saveOT(${appData.defaults.w1}, 'red')" class="ot-action-btn bg-[#fff1f1] text-[#ff3b30]">
+                            <span class="text-3xl font-black">${appData.defaults.w1}</span>
+                            <span class="text-[10px] font-black uppercase opacity-70">8 Mesaisi</span>
+                            <span class="mt-2 text-[11px] font-black opacity-90">${fmt(appData.defaults.w1)}</span>
+                        </button>
+                        <button onclick="saveOT(${appData.defaults.w2}, 'blue')" class="ot-action-btn bg-[#f1f6ff] text-[#007aff]">
+                            <span class="text-3xl font-black">${appData.defaults.w2}</span>
+                            <span class="text-[10px] font-black uppercase opacity-70">12 Mesaisi</span>
+                            <span class="mt-2 text-[11px] font-black opacity-90">${fmt(appData.defaults.w2)}</span>
+                        </button>
+                    </div>`;
+            }
+            document.getElementById('ot-modal').classList.remove('hidden');
+        }
+
+        function saveOT(hrs, color) {
+            if(appData.rate === 0) { closeModal('ot-modal'); openSettings(); return; }
+            const vals = calculateNet(hrs);
+            appData.overtimes[selectedDate] = { 
+                hrs, 
+                color, 
+                net: vals.net, 
+                gross: vals.gross, 
+                sigortaTutar: vals.sigortaTutar,
+                vergiTutar: vals.vergiTutar,
+                rate: vals.rate, 
+                taxP: vals.taxP, 
+                sigortaP: vals.sigortaP,
+                isBonus: false 
+            };
+            if (checkBonus(selectedDate)) confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#ffcc00', '#ffffff'] });
+            saveData(); renderCalendar(); closeModal('ot-modal');
+        }
+
+        function removeOT() { delete appData.overtimes[selectedDate]; saveData(); renderCalendar(); closeModal('ot-modal'); }
+
+        function updateSummary() {
+            const prefix = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
+            let tNet = 0, tGross = 0, bonus = false;
+            Object.keys(appData.overtimes).forEach(k => { 
+                if (k.startsWith(prefix)) { 
+                    tNet += appData.overtimes[k].net; 
+                    tGross += (appData.overtimes[k].gross || 0); 
+                    if(appData.overtimes[k].isBonus) bonus = true; 
+                } 
+            });
+            document.getElementById('main-net-sum').innerText = tNet.toLocaleString('tr-TR', {minimumFractionDigits: 2}) + ' ₺';
+            document.getElementById('main-gross-sum').innerText = "Toplam Brüt: " + tGross.toLocaleString('tr-TR', {minimumFractionDigits: 2}) + ' ₺';
+            document.getElementById('bonus-badge').classList.toggle('hidden', !bonus);
+        }
+
+        function openReport() { switchReportTab('monthly'); document.getElementById('report-screen').classList.remove('hidden'); }
+
+        function switchReportTab(tab) {
+            activeReportTab = tab;
+            const mTab = document.getElementById('tab-monthly'), yTab = document.getElementById('tab-yearly');
+            const mSelect = document.getElementById('rep-month');
+            if (tab === 'monthly') {
+                mTab.className = "flex-1 py-3 text-[11px] font-black uppercase rounded-xl bg-white shadow-sm text-[#007aff]";
+                yTab.className = "flex-1 py-3 text-[11px] font-black uppercase rounded-xl text-[#8e8e93]";
+                mSelect.classList.remove('hidden');
+            } else {
+                yTab.className = "flex-1 py-3 text-[11px] font-black uppercase rounded-xl bg-white shadow-sm text-[#007aff]";
+                mTab.className = "flex-1 py-3 text-[11px] font-black uppercase rounded-xl text-[#8e8e93]";
+                mSelect.classList.add('hidden');
+            }
+            loadReport();
+        }
+
+        function loadReport() {
+            const m = document.getElementById('rep-month').value, y = document.getElementById('rep-year').value;
+            const list = document.getElementById('report-list'); list.innerHTML = ''; 
+            let sNet = 0, sGross = 0, sHrs = 0;
+
+            if (activeReportTab === 'monthly') {
+                const prefix = `${y}-${String(m).padStart(2, '0')}`;
+                const sorted = Object.keys(appData.overtimes).filter(k => k.startsWith(prefix)).sort().reverse();
+                sorted.forEach(k => {
+                    const ot = appData.overtimes[k]; 
+                    sNet += ot.net; sGross += (ot.gross || 0); sHrs += ot.hrs;
+                    
+                    list.innerHTML += `
+                    <div class="report-item animate-slide-up border-l-8" style="border-color: var(--color-${ot.color})">
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <p class="text-[11px] font-black text-[#8e8e93] uppercase tracking-widest">${k.split('-')[2]} ${months[parseInt(m)-1]} ${y}</p>
+                                <h4 class="text-lg font-black text-[#1c1c1e]">${ot.hrs} Saat Mesai</h4>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xl font-black text-[#1c1c1e]">${ot.net.toLocaleString('tr-TR', {minimumFractionDigits: 2})} ₺</p>
+                                <p class="text-[9px] font-black text-[#34c759] uppercase tracking-widest">Net Kazanılan</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 bg-[#f8f8fa] p-3 rounded-2xl">
+                            <div>
+                                <p class="text-[8px] font-bold text-[#8e8e93] uppercase">Brüt</p>
+                                <p class="text-[11px] font-black text-[#1c1c1e]">${(ot.gross || 0).toLocaleString('tr-TR', {minimumFractionDigits: 2})} ₺</p>
+                            </div>
+                            <div>
+                                <p class="text-[8px] font-bold text-[#ff3b30] uppercase">Sigorta (%${ot.sigortaP || 15})</p>
+                                <p class="text-[11px] font-black text-[#ff3b30]">-${(ot.sigortaTutar || 0).toLocaleString('tr-TR', {minimumFractionDigits: 2})} ₺</p>
+                            </div>
+                            <div>
+                                <p class="text-[8px] font-bold text-[#ff3b30] uppercase">Ek Vergi (%${ot.taxP || 0})</p>
+                                <p class="text-[11px] font-black text-[#ff3b30]">-${(ot.vergiTutar || 0).toLocaleString('tr-TR', {minimumFractionDigits: 2})} ₺</p>
+                            </div>
+                        </div>
+                    </div>`;
+                });
+                if(sorted.length === 0) list.innerHTML = `<div class="p-12 text-center text-[#8e8e93] font-bold">Veri bulunamadı.</div>`;
+            } else {
+                const monthTotals = Array(12).fill(0).map(() => ({ net: 0, gross: 0, hrs: 0 }));
+                Object.keys(appData.overtimes).forEach(k => {
+                    if (k.startsWith(y)) {
+                        const mIdx = parseInt(k.split('-')[1]) - 1;
+                        const ot = appData.overtimes[k];
+                        monthTotals[mIdx].net += ot.net; 
+                        monthTotals[mIdx].gross += (ot.gross || 0); 
+                        monthTotals[mIdx].hrs += ot.hrs;
+                        sNet += ot.net; sGross += (ot.gross || 0); sHrs += ot.hrs;
+                    }
+                });
+                monthTotals.forEach((data, idx) => {
+                    if (data.hrs > 0) {
+                        list.innerHTML += `<div onclick="goToMonthDetail(${idx})" class="report-item animate-slide-up flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 bg-[#f2f2f7] rounded-2xl flex items-center justify-center font-black text-[#1c1c1e]">${idx+1}</div>
+                                <div><p class="font-black text-[#1c1c1e]">${months[idx]}</p><p class="text-[10px] font-bold text-[#8e8e93]">${data.hrs.toFixed(1)} Saat</p></div>
+                            </div>
+                            <div class="text-right"><p class="font-black text-[#007aff]">${data.net.toLocaleString('tr-TR', {minimumFractionDigits: 2})} ₺</p></div>
+                        </div>`;
+                    }
+                });
+                if(sHrs === 0) list.innerHTML = `<div class="p-12 text-center text-[#8e8e93] font-bold">Bu yıl için veri yok.</div>`;
+            }
+            document.getElementById('rep-total-net').innerText = sNet.toLocaleString('tr-TR', {minimumFractionDigits: 2}) + ' ₺';
+            document.getElementById('rep-total-gross-sub').innerText = `Brüt: ${sGross.toLocaleString('tr-TR', {minimumFractionDigits: 2})} ₺`;
+            document.getElementById('rep-total-hrs').innerText = sHrs.toFixed(1);
+        }
+
+        function goToMonthDetail(monthIdx) { document.getElementById('rep-month').value = monthIdx + 1; switchReportTab('monthly'); }
+        
+        function openSettings() { 
+            document.getElementById('set-rate').value = appData.rate || ''; 
+            document.getElementById('set-sigorta').value = appData.sigorta || 15;
+            document.getElementById('set-tax').value = appData.tax || '';
+            document.getElementById('set-w1').value = appData.defaults.w1; 
+            document.getElementById('set-w2').value = appData.defaults.w2;
+            document.getElementById('set-westd').value = appData.defaults.weStd;
+            document.getElementById('set-we8ek').value = appData.defaults.we8ek;
+            document.getElementById('set-wew2').value = appData.defaults.weW2;
+            document.getElementById('settings-modal').classList.remove('hidden'); 
+        }
+
+        function saveSettings() {
+            appData.rate = parseFloat(document.getElementById('set-rate').value) || 0; 
+            appData.sigorta = parseFloat(document.getElementById('set-sigorta').value) || 0;
+            appData.tax = parseFloat(document.getElementById('set-tax').value) || 0;
+            appData.defaults.w1 = parseFloat(document.getElementById('set-w1').value) || 8; 
+            appData.defaults.w2 = parseFloat(document.getElementById('set-w2').value) || 12;
+            appData.defaults.weStd = parseFloat(document.getElementById('set-westd').value) || 22.5;
+            appData.defaults.we8ek = parseFloat(document.getElementById('set-we8ek').value) || 8;
+            appData.defaults.weW2 = parseFloat(document.getElementById('set-wew2').value) || 12;
+            saveData(); renderCalendar(); closeModal('settings-modal');
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        function changeMonth(delta) { 
+            currentMonth += delta; if(currentMonth < 0){ currentMonth = 11; currentYear--; } else if(currentMonth > 11){ currentMonth = 0; currentYear++; }
+            renderCalendar();
+        }
+        init();
+    </script>
+</body>
+</html>
+
